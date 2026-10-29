@@ -34,6 +34,10 @@ Seu computador ──ssh (chave)──► VPS (usuário deploy)
 | 9 | [Padrões da plataforma](9-Padroes-da-plataforma) |
 | 10 | [Proxy e HTTPS (Caddy)](10-Proxy-e-HTTPS) |
 | 11 | [Publicar um app e virar o DNS](11-Publicar-um-app-e-virar-o-DNS) |
+| 12 | [Deploy de um app com CI/CD](12-Deploy-de-um-app-com-CI-CD) |
+| 13 | [Acessar o banco pelo DBeaver](13-Acessar-o-banco-pelo-DBeaver) |
+| 14 | [Decisões técnicas](14-Decisoes-tecnicas) |
+| 15 | [Diagrama da plataforma](15-Diagrama-da-plataforma) |
 | apoio | [Backup: processo em produção](Backup-processo-em-producao) · [Migrar um backup existente](Migrar-um-backup-existente) · [Recuperar o acesso](Recuperar-o-acesso) · [Problemas comuns](Problemas-comuns) |
 
 ## Regras que valem para tudo
