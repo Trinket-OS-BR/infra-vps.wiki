@@ -106,3 +106,24 @@ docker stats --no-stream platform-openobserve
 ```
 
 Deve mostrar `healthy`, a resposta do `healthz` e o consumo de memória abaixo do limite.
+
+## 18.9 Alertas (padrão)
+
+Alertas, destinos e modelos pertencem a **uma organização**: crie-os na organização do produto (seletor no topo do painel), não na `default`. No painel, o caminho é o menu **Confiabilidade**: **Destinos de Notificação**, **Modelos de Destino** e **Todos os alertas**.
+
+**Destino (Discord ou similar).** Tipo Discord, com a URL do webhook colada direto no formulário (nunca em chat, repositório ou log) e o botão de teste usado antes de salvar. Se o modelo for personalizado, o corpo precisa ser JSON com o campo `content`: o campo `text` (formato do Slack) é recusado pelo Discord. O botão de teste e o salvar são ações separadas: um teste bem-sucedido **não** grava o destino.
+
+**Regras iniciais por produto** (stream `default` de traces, checagem a cada 5 minutos, silêncio de 30):
+
+| Regra | Consulta (SQL) | Dispara quando |
+|---|---|---|
+| Erros nos traces | `SELECT service_name, count(*) AS c FROM "default" WHERE span_status = 'ERROR' OR http_status_code >= '500' GROUP BY service_name` (janela de 5 min) | a consulta devolve ao menos uma linha |
+| Sem dados | `SELECT count(*) AS c FROM "default" HAVING count(*) < 1` (janela de 10 min) | a consulta devolve ao menos uma linha, isto é, nenhum trace chegou |
+
+Pontos de cuidado:
+
+- `http_status_code` é **texto** no stream de traces; compare com `'500'`, não com número.
+- A regra "sem dados" só faz sentido se o app gera traces o tempo todo (por exemplo, o healthcheck do contêiner chamando a rota de saúde). Em app sem tráfego constante ela alarma à toa.
+- Depois de criar uma regra, **prove a entrega** com uma regra temporária que sempre dispara (consulta `SELECT count(*) AS c FROM "default"`, frequência de 1 minuto) e apague-a em seguida.
+- As regras podem ser criadas pelo painel ou pela API (`POST /api/v2/<organização>/alerts`), com as credenciais do administrador lidas de dentro do contêiner, sem passar por argumentos.
+- O que ainda **não** dá para alertar sem um coletor de máquina: disco, memória e contêiner reiniciando.
