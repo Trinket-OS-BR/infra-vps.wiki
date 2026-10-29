@@ -20,14 +20,14 @@ flowchart LR
       postgres[("platform-postgres<br/>:4130")]
       redis[("platform-redis<br/>:4131 · 1 usuário ACL por produto")]
       rabbit[("platform-rabbitmq (preparado, desligado)<br/>AMQP 4132 · STOMP 4133 · 1 vhost por produto")]
-      obs[("platform-openobserve (preparado, desligado)<br/>:4140 · 1 organização por produto")]
+      obs[("platform-openobserve (no ar)<br/>:4140 · 1 organização por produto")]
     end
     proxy -->|reverse_proxy| app
     app -->|"DATABASE_URL (rede data)"| postgres
     app -->|"REDIS_URL (só o prefixo do produto)"| redis
     app -.->|"AMQP ou STOMP relay (só o vhost do produto)"| rabbit
     app -.->|"OTLP: logs, métricas e traces (só a organização do produto)"| obs
-    proxy -.->|"painel (quando houver domínio)"| obs
+    proxy -->|"painel (atrás do controle de acesso)"| obs
   end
 
   app -->|"arquivos enviados"| r2[("Armazenamento de objetos (opcional)")]
@@ -40,7 +40,7 @@ flowchart LR
 | postgres | `platform/postgres` | data | 4130 | não |
 | redis | `platform/redis` | data | 4131 | não |
 | rabbitmq (preparado) | `platform/rabbitmq` | data | 4132, 4133, 4134 | não |
-| observability / openobserve (preparado) | `platform/observability` | data, proxy | 4140, 4141 | não |
+| observability / openobserve | `platform/observability` | data, proxy | 4140, 4141 | não |
 | app (um por produto e serviço) | `apps/<produto>/production/<serviço>` | proxy, data | 4100–4129 | não |
 
 ## 15.2 CI/CD (do push ao ar)
@@ -81,6 +81,8 @@ flowchart LR
   vps -->|"docker exec / psql"| postgres[("platform-postgres")]
   vps -->|"git pull"| repo["infra-vps (GitHub)"]
   ci(["GitHub Actions"]) -->|"SSH com chave do CI"| vps
+  eu -->|"painel: controle de acesso do DNS/CDN + login do OpenObserve"| cdn["CDN / controle de acesso"]
+  cdn --> vps
 ```
 
 ## 15.5 Onde cada escopo está documentado
@@ -114,3 +116,4 @@ flowchart LR
 | 2026-10-29 | Redis compartilhado com isolamento por usuário ACL e prefixo de chave. |
 | 2026-10-29 | RabbitMQ com STOMP preparado (desligado): um vhost e um usuário por produto. |
 | 2026-10-29 | OpenObserve preparado (desligado): logs, métricas e traces por OTLP, uma organização e um usuário por produto. |
+| 2026-10-29 | OpenObserve no ar: o painel sai pelo proxy atrás de uma camada de acesso (controle de acesso do DNS/CDN, só o administrador); os apps enviam traces pela rede `data`; alertas por organização com destino de chat. |

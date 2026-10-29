@@ -67,3 +67,15 @@ Vale para qualquer inventário ou script que imprima variáveis de ambiente: ant
 |---|---|---|
 | Erro 526/525 no domínio novo e o Caddy não emite o certificado; a validação cai em **outro site** | existe um registro **curinga** (`*.dominio`) apontando para outro servidor: um nome sem registro próprio "resolve" para ele, e o provedor de DNS parece configurado quando não está | criar o registro `A` do subdomínio, com o IP desta VPS e o mesmo modo de proxy dos outros; conferir com `curl -I http://<subdomínio>/.well-known/acme-challenge/x` (deve redirecionar para o próprio subdomínio) |
 | Registro corrigido, mas o certificado continua sem sair | o Caddy está em espera depois de falhar | reiniciar o proxy (`docker restart platform-proxy`): a tentativa seguinte já usa o DNS novo (a recarga da configuração não bastou) |
+
+## Alertas (OpenObserve)
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| O teste do destino funciona, mas a regra diz que o destino não existe | o botão de teste não grava o destino: faltou **Salvar** | salvar o formulário e conferir a lista de Destinos |
+| O destino existe, mas a regra de outra organização não o enxerga | destinos, modelos e regras são **por organização** | criar o destino na mesma organização da regra (seletor do topo) |
+| O Discord recusa a mensagem (400, código 50109 "invalid JSON") | corpo com `text` (formato do Slack), quebra de linha `
+` no texto, ou campo do cartão com valor vazio | usar `content` ou `embeds` com tudo em `description`, separado por ` · `, sem `
+` (ver seção 18.9) |
+| A regra "sem dados" alarma à toa | o app não gera traces o tempo todo | só usar essa regra em app com tráfego constante (ex.: healthcheck chamando a rota de saúde) |
+| A consulta de erro nunca acha nada | `http_status_code` é texto e foi comparado com número | comparar com `'500'`; conferir também `span_status` |

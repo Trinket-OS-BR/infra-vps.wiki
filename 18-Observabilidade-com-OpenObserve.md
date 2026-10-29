@@ -2,7 +2,7 @@
 
 Um único painel para **logs, métricas e traces** de todos os produtos, recebendo dados por **OTLP** (o protocolo aberto do OpenTelemetry), **sem que um produto enxergue os dados do outro**. O isolamento é por **organização**: cada produto tem uma organização e um usuário que só existe nela.
 
-> **Estado na receita: preparado e testado, mas desligado.** A linha `#platform/observability` do `services.list` está comentada. Siga a seção 18.2 para ligar.
+> **Estado na referência: no ar.** A linha `platform/observability` do `services.list` está ativa. Em uma VPS nova, siga a seção 18.2 para ligar (e a 18.5 para o painel).
 
 ```
 app A ──(OTLP, usuário a, organização a)──┐
@@ -28,12 +28,12 @@ git pull
 cp platform/observability/.env.example platform/observability/.env
 sed -i "s/^ZO_ROOT_USER_PASSWORD=.*/ZO_ROOT_USER_PASSWORD=Aa1!$(openssl rand -hex 16)/" platform/observability/.env
 chmod 600 platform/observability/.env
-# descomente a linha "platform/observability" em services.list
+# confira que a linha "platform/observability" de services.list não está comentada
 scripts/up.sh platform/observability
 scripts/observability-selftest.sh
 ```
 
-A senha é gerada na VPS e nunca impressa. O OpenObserve **exige símbolo, maiúscula, minúscula e número**: o prefixo `Aa1!` garante isso. O autoteste deve terminar com `TUDO ISOLADO`. Depois de ligar, **atualize o diagrama** ([página 15](15-Diagrama-da-plataforma)): troque "preparado, desligado" por "no ar".
+A senha é gerada na VPS e nunca impressa. O OpenObserve **exige símbolo, maiúscula, minúscula e número**: o prefixo `Aa1!` garante isso. O autoteste deve terminar com `TUDO ISOLADO`. Depois de ligar, **atualize o diagrama** ([página 15](15-Diagrama-da-plataforma)) se ele ainda indicar o serviço como "preparado, desligado".
 
 A retenção global (`ZO_COMPACT_DATA_RETENTION_DAYS`, 14 dias por padrão) fica no `.env`; cada stream pode ter a sua pelo painel.
 
@@ -127,3 +127,22 @@ Pontos de cuidado:
 - Depois de criar uma regra, **prove a entrega** com uma regra temporária que sempre dispara (consulta `SELECT count(*) AS c FROM "default"`, frequência de 1 minuto) e apague-a em seguida.
 - As regras podem ser criadas pelo painel ou pela API (`POST /api/v2/<organização>/alerts`), com as credenciais do administrador lidas de dentro do contêiner, sem passar por argumentos.
 - O que ainda **não** dá para alertar sem um coletor de máquina: disco, memória e contêiner reiniciando.
+
+### Mensagem amigável no Discord
+
+O destino do tipo Discord aceita um **cartão** (`embeds`) em vez de texto simples: título com o nome do alerta, uma descrição em Markdown com status, organização/stream, valor e horário, um link para o painel e uma cor lateral. O modelo (Modelos de Destino, tipo Webhook, payload bruto) que funciona:
+
+```json
+{"embeds":[{"title":"🚨 {alert_name}",
+  "description":"**Status:** {alert_status}  ·  **Onde:** {org_name} › {stream_name}  ·  **Valor:** {alert_agg_value} ({alert_operator} {alert_threshold})  ·  **Quando:** {alert_trigger_time_str}  ·  [Abrir no painel]({alert_url})",
+  "color":15548997}]}
+```
+
+Regras que custaram um teste cada:
+
+- **Sem `
+` dentro do texto.** A quebra de linha escrita como `
+` chega ao Discord como quebra real dentro de uma string JSON, e ele recusa a mensagem inteira (`400 ... invalid JSON`, código 50109). Separe os itens com ` · ` na mesma linha.
+- **Tudo em um único campo de texto** (`description`): campos separados (`fields`) com valor vazio também são recusados, e `alert_agg_value` costuma vir vazio em regras SQL.
+- Falha de formato **não posta nada** no canal: o servidor só registra `Error sending notification ... 400`. Procure essa linha no log quando uma mensagem não chegar.
+- O OpenObserve bloqueia destinos em IP privado (proteção contra SSRF): não dá para capturar o corpo com um receptor dentro da rede interna. Para depurar, mude o modelo aos poucos e leia o log.
