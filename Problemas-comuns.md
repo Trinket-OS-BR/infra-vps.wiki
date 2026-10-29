@@ -60,3 +60,10 @@ Vale para qualquer inventário ou script que imprima variáveis de ambiente: ant
 | `Custom roles not allowed` | papéis personalizados não existem na edição de código aberto | usar o papel `admin` dentro da organização do produto |
 | Healthcheck falha com a imagem padrão | a imagem padrão não tem `curl` | usar a variante `-debug` (como no compose) |
 | Memória do contêiner perto de 1 GB | volume de ingestão ou consultas pesadas | reduzir a retenção, filtrar logs ruidosos na origem, subir o limite |
+
+## DNS e certificado de um domínio novo
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| Erro 526/525 no domínio novo e o Caddy não emite o certificado; a validação cai em **outro site** | existe um registro **curinga** (`*.dominio`) apontando para outro servidor: um nome sem registro próprio "resolve" para ele, e o provedor de DNS parece configurado quando não está | criar o registro `A` do subdomínio, com o IP desta VPS e o mesmo modo de proxy dos outros; conferir com `curl -I http://<subdomínio>/.well-known/acme-challenge/x` (deve redirecionar para o próprio subdomínio) |
+| Registro corrigido, mas o certificado continua sem sair | o Caddy está em espera depois de falhar | reiniciar o proxy (`docker restart platform-proxy`): a tentativa seguinte já usa o DNS novo (a recarga da configuração não bastou) |
