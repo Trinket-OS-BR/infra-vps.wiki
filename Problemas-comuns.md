@@ -16,3 +16,14 @@
 ## Segredo apareceu em um relatório ou log
 
 Vale para qualquer inventário ou script que imprima variáveis de ambiente: antes de compartilhar, rode `grep -nE 'PRIVATE KEY|BEGIN |END ' arquivo`. Um segredo exposto **é rotacionado** por quem o administra; apagar o arquivo não basta.
+
+## Proxy e HTTPS
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| Caddy registra falha ao obter o certificado | o DNS do domínio ainda aponta para outro servidor, ou 80/443 estão bloqueadas | apontar o DNS, liberar as portas e `docker restart platform-proxy` |
+| `502 Bad Gateway` | o contêiner do app caiu ou não está *healthy* | `docker ps`, `docker logs <produto>-web-production` |
+| Cloudflare `521` | o proxy não responde nas portas 80/443 | `docker ps --filter name=platform-proxy`, firewall do provedor |
+| Cloudflare `525` ou `526` | modo *Full (strict)* sem certificado válido na origem | esperar a emissão (`docker logs platform-proxy`) ou ver o desafio HTTP-01 |
+| Laço de redirecionamento no navegador | Cloudflare em *Flexible* | SSL/TLS → **Full (strict)** |
+| `caddy validate` falha | variável ausente no `.env` ou erro de sintaxe no Caddyfile | conferir `platform/proxy/.env` e rodar a validação de novo |

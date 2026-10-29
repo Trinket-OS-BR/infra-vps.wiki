@@ -9,6 +9,8 @@
 7. [Criar o banco de um produto](7-Criar-o-banco-de-um-produto)
 8. [Backup e restauração](8-Backup-e-restauracao)
 9. [Padrões da plataforma](9-Padroes-da-plataforma)
+10. [Proxy e HTTPS (Caddy)](10-Proxy-e-HTTPS)
+11. [Publicar um app e virar o DNS](11-Publicar-um-app-e-virar-o-DNS)
 
 **Apoio**
 - [Backup: processo em produção](Backup-processo-em-producao)

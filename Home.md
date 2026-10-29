@@ -16,6 +16,8 @@ Seu computador ──ssh (chave)──► VPS (usuário deploy)
                                   ├─ Docker + Compose
                                   └─ /srv/infra-vps  ◄── git clone / git pull
                                         ├─ platform/postgres  (rede interna `data`)
+                                        ├─ platform/proxy     (Caddy: 80/443, HTTPS automático)
+                                        ├─ apps/<produto>/production/web  (rede `proxy` + `data`)
                                         └─ services.list → scripts/up.sh
 ```
 
@@ -30,6 +32,8 @@ Seu computador ──ssh (chave)──► VPS (usuário deploy)
 | 7 | [Criar o banco de um produto](7-Criar-o-banco-de-um-produto) |
 | 8 | [Backup e restauração](8-Backup-e-restauracao) |
 | 9 | [Padrões da plataforma](9-Padroes-da-plataforma) |
+| 10 | [Proxy e HTTPS (Caddy)](10-Proxy-e-HTTPS) |
+| 11 | [Publicar um app e virar o DNS](11-Publicar-um-app-e-virar-o-DNS) |
 | apoio | [Backup: processo em produção](Backup-processo-em-producao) · [Migrar um backup existente](Migrar-um-backup-existente) · [Recuperar o acesso](Recuperar-o-acesso) · [Problemas comuns](Problemas-comuns) |
 
 ## Regras que valem para tudo
