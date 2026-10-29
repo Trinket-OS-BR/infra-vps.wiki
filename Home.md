@@ -40,6 +40,7 @@ Seu computador ──ssh (chave)──► VPS (usuário deploy)
 | 15 | [Diagrama da plataforma](15-Diagrama-da-plataforma) |
 | 16 | [Redis compartilhado](16-Redis-compartilhado) |
 | 17 | [RabbitMQ com STOMP](17-RabbitMQ-com-STOMP) |
+| 18 | [Observabilidade com OpenObserve](18-Observabilidade-com-OpenObserve) |
 | apoio | [Backup: processo em produção](Backup-processo-em-producao) · [Migrar um backup existente](Migrar-um-backup-existente) · [Recuperar o acesso](Recuperar-o-acesso) · [Problemas comuns](Problemas-comuns) |
 
 ## Regras que valem para tudo

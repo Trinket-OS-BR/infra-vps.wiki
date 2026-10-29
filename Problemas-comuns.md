@@ -49,3 +49,14 @@ Vale para qualquer inventário ou script que imprima variáveis de ambiente: ant
 | Painel/API respondem 401 ou 403 para o usuário do produto | produto sem etiqueta `management` (é o padrão) | usar o administrador, ou `set_user_tags <produto> management` |
 | Contêiner reinicia no loop | `.env` ausente ou senha do administrador com caracteres especiais | gerar com `openssl rand -hex 24` e conferir `platform/rabbitmq/.env` |
 | `rabbitmq-create-vhost.sh` diz "já existe" | vhost ou usuário já criado | escolher outro nome, ou remover o antigo com `delete_user`/`delete_vhost` |
+
+## Observabilidade (OpenObserve)
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| Contêiner cai com "password is too weak" | a senha do administrador não tem símbolo, maiúscula, minúscula e número | gerar com o prefixo `Aa1!` seguido de hex (seção 18.2) |
+| `401 Unauthorized Access` ao enviar dados | endpoint, organização ou credencial trocados, ou usuário de outro produto | conferir `OTEL_EXPORTER_OTLP_ENDPOINT` e o cabeçalho no arquivo do produto |
+| `Organization not found` ao criar usuário | a API usa o **identificador** da organização, não o nome | usar o `identifier` devolvido na criação |
+| `Custom roles not allowed` | papéis personalizados não existem na edição de código aberto | usar o papel `admin` dentro da organização do produto |
+| Healthcheck falha com a imagem padrão | a imagem padrão não tem `curl` | usar a variante `-debug` (como no compose) |
+| Memória do contêiner perto de 1 GB | volume de ingestão ou consultas pesadas | reduzir a retenção, filtrar logs ruidosos na origem, subir o limite |
