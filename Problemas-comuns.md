@@ -38,3 +38,14 @@ Vale para qualquer inventário ou script que imprima variáveis de ambiente: ant
 | `OOM command not allowed when used memory > 'maxmemory'` | memória cheia de chaves **sem TTL** | pôr TTL no cache, aumentar `maxmemory` ou mover dado durável para o PostgreSQL |
 | `WRONGPASS` | senha trocada sem atualizar o app, ou usuário removido | conferir o arquivo do produto e `ACL USERS` |
 | Contêiner reinicia no loop | senha do administrador com caracteres especiais ou `.env` ausente | gerar a senha com `openssl rand -hex 24` e conferir `platform/redis/.env` |
+
+## RabbitMQ
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| `ACCESS_REFUSED` / `ERROR ... access to vhost` no CONNECT | vhost não informado: o relay tenta o `/` | configurar o vhost do produto (`setVirtualHost` no Spring; cabeçalho `host` no STOMP) |
+| `ACCESS_REFUSED - Login was refused` | senha trocada sem atualizar o app, ou usuário removido | conferir o arquivo do produto e `rabbitmqctl list_users` |
+| Produtores travam, alarme de memória | acima de 384 MB (`vm_memory_high_watermark`) por fila sem consumidor | achar a fila (`list_queues -p <vhost> name messages`), consumir ou limpar; definir TTL e tamanho máximo |
+| Painel/API respondem 401 ou 403 para o usuário do produto | produto sem etiqueta `management` (é o padrão) | usar o administrador, ou `set_user_tags <produto> management` |
+| Contêiner reinicia no loop | `.env` ausente ou senha do administrador com caracteres especiais | gerar com `openssl rand -hex 24` e conferir `platform/rabbitmq/.env` |
+| `rabbitmq-create-vhost.sh` diz "já existe" | vhost ou usuário já criado | escolher outro nome, ou remover o antigo com `delete_user`/`delete_vhost` |

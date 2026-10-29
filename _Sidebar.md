@@ -16,6 +16,7 @@
 14. [Decisões técnicas](14-Decisoes-tecnicas)
 15. [Diagrama da plataforma](15-Diagrama-da-plataforma)
 16. [Redis compartilhado](16-Redis-compartilhado)
+17. [RabbitMQ com STOMP](17-RabbitMQ-com-STOMP)
 
 **Apoio**
 - [Backup: processo em produção](Backup-processo-em-producao)
