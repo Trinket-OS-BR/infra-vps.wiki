@@ -65,7 +65,7 @@ Se a URL aparecer em log ou imagem, **gere outra** e atualize o arquivo.
 Um alvo por linha: `nome | contêiner | porta | admin | banco | agenda | retenção`.
 
 ```
-offer     | platform-postgres | 4130 | - | offer     | *-*-* 03:00:00 America/Sao_Paulo          | 14d/4/3
+<produto> | platform-postgres | 4130 | - | <produto> | *-*-* 03:00:00 America/Sao_Paulo          | 14d/4/3
 meu-banco | <CONTEINER>       | 5432 | - | meu_banco | *-*-* 00,06,12,18:00:00 America/Sao_Paulo | 7d/4/3
 ```
 
@@ -77,8 +77,8 @@ meu-banco | <CONTEINER>       | 5432 | - | meu_banco | *-*-* 00,06,12,18:00:00 A
 ## 8.3 Inicializar, testar e agendar
 
 ```bash
-sudo scripts/backup-init.sh offer        # pede a senha de criptografia (sem eco) e cria o repositório
-sudo scripts/backup-run.sh offer         # primeiro backup manual; deve terminar com "concluído"
+sudo scripts/backup-init.sh <produto>        # pede a senha de criptografia (sem eco) e cria o repositório
+sudo scripts/backup-run.sh <produto>         # primeiro backup manual; deve terminar com "concluído"
 sudo scripts/backup-systemd.sh           # mostra as unidades que serão instaladas
 sudo scripts/backup-systemd.sh --apply   # grava, habilita os timers e lista as próximas execuções
 ```
@@ -89,9 +89,9 @@ A senha de criptografia também vai para o gerenciador de senhas: **sem ela os b
 
 ```bash
 systemctl list-timers --all 'infra-backup-*'
-sudo systemctl start infra-backup-offer.service
-systemctl show infra-backup-offer.service -p Result -p ExecMainStatus     # Result=success, ExecMainStatus=0
-journalctl -u infra-backup-offer.service -n 40 --no-pager                 # revise e oculte URLs/tokens antes de compartilhar
+sudo systemctl start infra-backup-<produto>.service
+systemctl show infra-backup-<produto>.service -p Result -p ExecMainStatus     # Result=success, ExecMainStatus=0
+journalctl -u infra-backup-<produto>.service -n 40 --no-pager                 # revise e oculte URLs/tokens antes de compartilhar
 ```
 
 O painel do heartbeat deve mostrar o sinal recebido, e um "alerta de teste" deve chegar ao e-mail.
@@ -101,7 +101,7 @@ O painel do heartbeat deve mostrar o sinal recebido, e um "alerta de teste" deve
 Restaura em um banco **novo** (o script se recusa a usar o banco de produção ou um que já exista):
 
 ```bash
-sudo scripts/backup-restore.sh offer latest teste_restore
+sudo scripts/backup-restore.sh <produto> latest teste_restore
 docker exec <CONTEINER> psql -p <PORTA> -U <USUARIO-ADMIN> -d teste_restore -c '\dt'
 docker exec <CONTEINER> dropdb -p <PORTA> -U <USUARIO-ADMIN> teste_restore
 ```

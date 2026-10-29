@@ -41,10 +41,12 @@ O que foi decidido, o que foi descartado e por quê. Serve para quem for mexer d
 | Comando rodou no servidor errado | alias SSH existe só no computador local | olhar o prompt (`usuario@host`) antes de colar |
 | `clip` não existe na VPS | é um comando do Windows | usar `clip` só no Git Bash local |
 
-## 14.3 Pendências conhecidas
+## 14.3 Melhorias recomendadas
 
-- Registrar o **IP real do visitante** atrás do Cloudflare (`trusted_proxies` + `CF-Connecting-IP`).
-- Restringir 80/443 aos intervalos do Cloudflare no firewall.
-- Backup do banco do produto no `backups.list` e teste de restauração.
-- Monitoramento (Prometheus e Grafana), em uma segunda fase.
-- Revogar as credenciais antigas (token do armazenamento de objetos, senha do banco antigo) e desligar o servidor antigo depois de alguns dias estável.
+Passos que a receita deixa para quem precisar:
+
+- Registrar o **IP real do visitante** quando há CDN ou proxy de DNS na frente (`trusted_proxies` no proxy e o cabeçalho de IP do provedor).
+- Restringir as portas 80/443 aos intervalos de IP do CDN no firewall.
+- Configurar backup (Restic) para todo banco que não seja descartável, e **testar uma restauração**.
+- Monitoramento (métricas e painéis), em uma segunda fase.
+- Ao migrar de outro servidor: revogar as credenciais antigas, fechar a porta do banco antigo e só desligar o servidor antigo depois de alguns dias estável.

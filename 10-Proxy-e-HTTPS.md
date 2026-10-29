@@ -25,14 +25,14 @@ Para poucos domínios, o Caddy tem menos peças para manter. Trocar por Nginx é
 | `platform/proxy/Caddyfile` | um bloco por domínio, apontando para o contêiner do app |
 | `platform/proxy/.env` | `ACME_EMAIL` e os domínios (fora do Git, modo 600) |
 
-Os domínios **não ficam no Git**: o Caddyfile usa variáveis (`{$OFFER_DOMAIN}`) lidas do `.env`.
+Os domínios **não ficam no Git**: o Caddyfile usa variáveis (`{$<NOME>_DOMAIN}`) lidas do `.env`.
 
 ## 10.2 Configurar
 
 ```bash
 cd /srv/infra-vps
 cp platform/proxy/.env.example platform/proxy/.env
-nano platform/proxy/.env     # ACME_EMAIL e OFFER_DOMAIN (digite aqui, nunca em chat)
+nano platform/proxy/.env     # ACME_EMAIL e <NOME>_DOMAIN (digite aqui, nunca em chat)
 chmod 600 platform/proxy/.env
 ```
 
