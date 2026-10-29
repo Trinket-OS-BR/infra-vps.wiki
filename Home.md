@@ -30,7 +30,7 @@ Seu computador ──ssh (chave)──► VPS (usuário deploy)
 | 7 | [Criar o banco de um produto](7-Criar-o-banco-de-um-produto) |
 | 8 | [Backup e restauração](8-Backup-e-restauracao) |
 | 9 | [Padrões da plataforma](9-Padroes-da-plataforma) |
-| apoio | [Recuperar o acesso](Recuperar-o-acesso) · [Problemas comuns](Problemas-comuns) |
+| apoio | [Backup: processo em produção](Backup-processo-em-producao) · [Recuperar o acesso](Recuperar-o-acesso) · [Problemas comuns](Problemas-comuns) |
 
 ## Regras que valem para tudo
 

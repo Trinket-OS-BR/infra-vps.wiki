@@ -11,5 +11,6 @@
 9. [Padrões da plataforma](9-Padroes-da-plataforma)
 
 **Apoio**
+- [Backup: processo em produção](Backup-processo-em-producao)
 - [Recuperar o acesso](Recuperar-o-acesso)
 - [Problemas comuns](Problemas-comuns)
