@@ -15,6 +15,7 @@
 13. [Acessar o banco pelo DBeaver](13-Acessar-o-banco-pelo-DBeaver)
 14. [Decisões técnicas](14-Decisoes-tecnicas)
 15. [Diagrama da plataforma](15-Diagrama-da-plataforma)
+16. [Redis compartilhado](16-Redis-compartilhado)
 
 **Apoio**
 - [Backup: processo em produção](Backup-processo-em-producao)

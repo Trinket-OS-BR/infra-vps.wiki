@@ -12,6 +12,7 @@ O que foi decidido, o que foi descartado e por quê. Serve para quem for mexer d
 | Redes | `data` (interna, sem internet) e `proxy` (entrada e saída) | rede única | o banco nunca alcança a internet nem é alcançado de fora |
 | Portas | só o proxy publica porta (80/443); apps usam `expose` em faixa observável (4100–4129 apps, 4130–4139 dados) | portas padrão (3000, 5432) | menos exposição e menos colisão; fácil de ver no que está ocupado |
 | Banco | um PostgreSQL da plataforma, **um banco e um usuário por produto** | um banco por app em contêiner próprio | menos peças; isolamento por usuário e `REVOKE` de `PUBLIC` |
+| Redis | **uma instância compartilhada, um usuário ACL por produto restrito ao prefixo `<produto>:`** | bancos numerados (não isolam); uma instância por produto | isola sem multiplicar contêineres; ver [página 16](16-Redis-compartilhado) |
 | Senhas | geradas na VPS, em arquivos de modo 600 | variáveis no compose, no Git ou em chat | nada de segredo fora da VPS |
 | Backup | `pg_dump` + Restic para armazenamento de objetos, retenção por política, *heartbeat* obrigatório, timer systemd por banco | cópia manual, só do disco | mesmo modelo já validado em produção; ver [Backup](8-Backup-e-restauracao) |
 | Imagens | o CI constrói e publica no registro, **tag imutável (sha do commit)**; a VPS só baixa | construir na VPS, `:latest` | VPS pequena não compila; rollback = tag anterior |

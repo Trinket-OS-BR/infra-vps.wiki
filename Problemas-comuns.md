@@ -27,3 +27,14 @@ Vale para qualquer inventário ou script que imprima variáveis de ambiente: ant
 | Cloudflare `525` ou `526` | modo *Full (strict)* sem certificado válido na origem | esperar a emissão (`docker logs platform-proxy`) ou ver o desafio HTTP-01 |
 | Laço de redirecionamento no navegador | Cloudflare em *Flexible* | SSL/TLS → **Full (strict)** |
 | `caddy validate` falha | variável ausente no `.env` ou erro de sintaxe no Caddyfile | conferir `platform/proxy/.env` e rodar a validação de novo |
+
+## Redis compartilhado
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| `NOPERM No permissions to access a key` | a chave não começa com `<produto>:` | prefixar todas as chaves do app |
+| `NOPERM ... 'info' command` ao conectar | o cliente faz verificação de "pronto" com `INFO` | desligar essa verificação (`enableReadyCheck: false` no `ioredis`) |
+| `NOPERM ... 'scan'` ou `'keys'` | a biblioteca lista chaves | usar o prefixo explícito ou outra estratégia de limpeza |
+| `OOM command not allowed when used memory > 'maxmemory'` | memória cheia de chaves **sem TTL** | pôr TTL no cache, aumentar `maxmemory` ou mover dado durável para o PostgreSQL |
+| `WRONGPASS` | senha trocada sem atualizar o app, ou usuário removido | conferir o arquivo do produto e `ACL USERS` |
+| Contêiner reinicia no loop | senha do administrador com caracteres especiais ou `.env` ausente | gerar a senha com `openssl rand -hex 24` e conferir `platform/redis/.env` |
