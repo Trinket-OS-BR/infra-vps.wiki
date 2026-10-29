@@ -73,6 +73,8 @@ A porta 4140 **não** é publicada no host. Há dois caminhos:
 - **Pelo proxy:** um bloco no Caddyfile com um domínio próprio (variável `<NOME>_DOMAIN` no `.env` do proxy), `reverse_proxy platform-openobserve:4140`. Crie antes o registro DNS do subdomínio: um registro curinga apontando para outro servidor faz a emissão do certificado falhar (ver Problemas comuns). Recomenda-se uma camada de acesso na frente (por exemplo, o controle de acesso do provedor de DNS), além do login do próprio painel.
 - **Por túnel SSH:** o mesmo método da [página 13](13-Acessar-o-banco-pelo-DBeaver), apontando para o IP do contêiner na rede `data` e a porta 4140.
 
+**Camada de acesso (recomendada).** Coloque o painel atrás de um controle de acesso do provedor de DNS/CDN, por exemplo o Zero Trust Access da Cloudflare (plano gratuito cobre até 50 usuários): aplicativo auto-hospedado no subdomínio do painel, política `Allow` com **só o seu e-mail** (nunca "todos") e login por código de uso único. O proxy do DNS precisa ficar ligado. Resultado: quem não passou pelo login recebe um redirecionamento para o provedor, e o painel só aparece depois; o login do OpenObserve vem em seguida. Os apps enviam dados pela rede interna, então não são afetados. Para testar: uma requisição sem sessão deve responder `302` para o provedor, não `200` nem `401`.
+
 Entre com o administrador do `.env` para ver todas as organizações; o usuário de um produto vê só a organização dele.
 
 ## 18.6 Provar que está isolado
