@@ -2,7 +2,7 @@
 
 > Backup que nunca foi restaurado não conta como backup. Faça a restauração de teste uma vez por banco.
 
-Esta página é a **abordagem escolhida**. Ela vale para qualquer banco PostgreSQL em contêiner, em qualquer servidor com o repositório clonado, cada banco com a **sua agenda** e a **sua retenção**. O processo manual que originou esta abordagem está em [Backup: processo em produção](Backup-processo-em-producao).
+Esta página é a **abordagem escolhida**. Ela vale para qualquer banco PostgreSQL em contêiner, em qualquer servidor com o repositório clonado, cada banco com a **sua agenda** e a **sua retenção**. O processo manual que originou esta abordagem está em [Backup: processo em produção](Backup-processo-em-producao); para adotar estes scripts sobre um backup que já roda, veja [Migrar um backup existente](Migrar-um-backup-existente).
 
 ## Abordagem
 

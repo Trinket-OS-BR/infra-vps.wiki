@@ -12,5 +12,6 @@
 
 **Apoio**
 - [Backup: processo em produção](Backup-processo-em-producao)
+- [Migrar um backup existente](Migrar-um-backup-existente)
 - [Recuperar o acesso](Recuperar-o-acesso)
 - [Problemas comuns](Problemas-comuns)
