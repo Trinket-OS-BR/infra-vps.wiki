@@ -72,6 +72,10 @@ Um produto costuma ter vários repositórios (API, web, outros serviços). Todos
 | Secret da **organização**, liberado só aos repositórios do produto | cadastra uma vez. Em organização no plano gratuito, repositório privado pode não ter acesso a secrets de organização: confira antes |
 | Secret de **cada repositório** | funciona sempre; é um comando por repositório |
 
+**Guarde a chave privada num arquivo seu**, fora de qualquer repositório (por exemplo `~/.ssh/<produto>_ci`, com cópia no gerenciador de senhas). Um secret do GitHub só aceita gravação: nem o dono consegue ler o valor depois. Sem o arquivo, cada repositório novo do produto obriga a gerar outra chave e regravar a de todos os que já a usam. Com o arquivo, um repositório novo é um comando (`gh secret set <PREFIXO>_SSH_PRIVATE_KEY -R <org>/<repo> < arquivo`) mais os valores de host, usuário e `known_hosts`, que são os mesmos do produto. Compare a chave de host com a que seu computador já confia antes de gravá-la.
+
+Para **trocar** a chave: acrescente a nova ao `authorized_keys` (comentário com mês e ano), teste o login só com ela, regrave o secret em todos os repositórios do produto, rode um deploy de cada um e só então retire a linha antiga (deixando cópia do arquivo). Enquanto as duas valem, nenhum deploy quebra.
+
 Use nomes com prefixo da VPS nova para não sobrescrever os secrets do workflow antigo, que continuam em uso até a virada. Endurecimento recomendado depois do primeiro deploy: limitar a chave de CI, no `authorized_keys`, a um script que só aceite os comandos do deploy.
 
 ## 19.6 O que fica para a virada
@@ -113,3 +117,19 @@ install -m 600 /srv/secrets/<produto>-observability.env /srv/secrets/<produto>-w
 ```
 
 O nome do serviço (`OTEL_SERVICE_NAME`) já vem do `compose.yaml`, então os traces do front e da API chegam separados na mesma organização.
+
+## 19.9 Painel ou front sem dados próprios
+
+Nem todo serviço do produto precisa de Postgres, Redis ou RabbitMQ. Um painel interno que só entrega a interface e repassa as chamadas à API (um servidor Node pequeno na frente de arquivos estáticos) **não recebe nada disso**: quem acessa os dados é a API. Antes de provisionar, procure no código por clientes de banco, de cache, de fila e de WebSocket direto (`grep -rniE "redis|rabbit|amqp|stomp|postgres|jdbc"`). Sem ocorrências, os recursos da seção 19.2 não se aplicam.
+
+| Ponto | Como é |
+|---|---|
+| **Compose** | `apps/<produto>/production/<serviço>/compose.yaml`, com porta interna da faixa do produto, redes `proxy` e `data` e limites de memória e CPU menores (o servidor só repassa) |
+| **Variáveis de runtime** | só a origem pública e o nome do cookie, no secret do serviço (`<PRODUTO>_<SERVIÇO>_ENV_PRODUCTION`). A porta e `API_INTERNAL_URL` ficam no compose, que prevalece sobre o `.env.production` |
+| **Sem segredo no bundle** | a interface é estática; o token da API vive só no cookie de sessão do navegador |
+| **Esteira** | a mesma da seção 19.5: qualidade, imagem, varredura, deploy com rollback, smoke (só depois do DNS) e aviso |
+| **Aceite de origem** | a API precisa listar a origem pública do painel nas origens permitidas (CORS e WebSocket); confira antes da virada, não depois |
+| **Telemetria** | mesma estratégia da seção 19.8. Se o servidor não carrega o `node_modules` do app inteiro, as dependências do OpenTelemetry vão num `package.json` e lockfile próprios, instalados num estágio à parte da imagem; assim ela não carrega o front |
+
+Regra para o `pnpm`/`npm` do estágio de telemetria: use `--frozen-lockfile --prod --ignore-scripts` e, se o repositório for um *workspace* do pnpm, `--ignore-workspace`.
+
