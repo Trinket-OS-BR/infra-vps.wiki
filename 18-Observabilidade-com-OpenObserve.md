@@ -146,3 +146,11 @@ Regras que custaram um teste cada:
 - **Tudo em um único campo de texto** (`description`): campos separados (`fields`) com valor vazio também são recusados, e `alert_agg_value` costuma vir vazio em regras SQL.
 - Falha de formato **não posta nada** no canal: o servidor só registra `Error sending notification ... 400`. Procure essa linha no log quando uma mensagem não chegar.
 - O OpenObserve bloqueia destinos em IP privado (proteção contra SSRF): não dá para capturar o corpo com um receptor dentro da rede interna. Para depurar, mude o modelo aos poucos e leia o log.
+
+### Vários serviços numa organização
+
+- **Erros:** uma única regra por organização, agrupada por `service_name`, cobre qualquer serviço novo que passe a enviar traces; o nome e a mensagem devem falar em "serviços", não em um serviço específico. A linha de detalhe (`{service_name}: {c} erro(s)`) diz quem errou.
+- **Sem dados:** uma regra **por serviço** (o filtro é o `service_name` que o contêiner exporta em `OTEL_SERVICE_NAME`). Crie-a só depois de ligar a telemetria do serviço e confirmar que há traces; antes disso ela dispara sem parar.
+- **Sem aplicação, sem alerta:** site estático (nginx) não gera traces; não crie "sem dados" para ele.
+- **Conferir quem está enviando:** consulte os traces dos últimos minutos agrupados por `service_name` (`SELECT service_name, count(*) FROM "default" GROUP BY service_name`) antes de criar as regras.
+
