@@ -49,6 +49,15 @@ O `compose.yaml` lê os dois (`env_file`). Rodar o script de novo regenera o arq
 1. Suba a API **só na rede `data`**. Sem a rede `proxy` ela não tem saída para a internet: a cópia dos dados reais **não consegue** enviar e-mail, webhook nem chamar IA. É a salvaguarda mais forte; as chaves de e-mail ficam desligadas também, por configuração.
 2. Copie o schema da produção direto de um servidor ao outro, sem gravar arquivo: `pg_dump --schema=<schema> --no-owner --no-privileges` no servidor antigo, enviado ao `psql` do banco do produto no novo.
 3. Se o `pg_dump` for mais novo que o servidor de destino, a linha `SET transaction_timeout` (PostgreSQL 17) faz o restore falhar com `unrecognized configuration parameter`. Remova-a no meio do pipe com `grep -v '^SET transaction_timeout'`.
+
+   Exemplo (nomes ilustrativos; ainda não executado numa VPS limpa):
+
+   ```bash
+   ssh <alias-antigo> "pg_dump --schema=<schema> --no-owner --no-privileges <banco>" \
+     | grep -v '^SET transaction_timeout' \
+     | ssh <alias-da-vps> "docker exec -i platform-postgres psql -U <produto> <produto>"
+   ```
+
 4. Variáveis que o app exige mesmo sem uso (por exemplo, armazenamento de objetos) podem receber valores **inválidos** de propósito (um endereço que não resolve), para o app subir sem escrever no armazenamento real.
 5. Os jobs agendados rodam na cópia. A trava entre instâncias fica no banco, que é outro: ela **não** protege a produção real, por isso o passo 1 importa.
 6. Confira: health `UP`, tabelas restauradas, chave com prefixo no Redis (e chave sem prefixo recusada), conexões no vhost do RabbitMQ, evento de relay STOMP disponível, traces na organização do produto.
