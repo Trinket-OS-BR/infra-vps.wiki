@@ -36,6 +36,8 @@ nano platform/proxy/.env     # ACME_EMAIL e <NOME>_DOMAIN (digite aqui, nunca em
 chmod 600 platform/proxy/.env
 ```
 
+> **Servidor novo, sem os domínios do autor.** O `Caddyfile` do repositório traz blocos de domínios de produtos que existem na VPS de referência. Numa VPS sua, apague tudo o que vem depois da linha `import sites/*.caddy` (deixe só o bloco global com o e-mail e o `import`), senão o Caddy tentará, sem parar, emitir certificado para endereços que não são seus. Valide a versão enxuta: o Caddy aceita um `Caddyfile` sem nenhum site, e sobe `healthy`. Não ponha um domínio real antes de o DNS apontar para a VPS ([página 11](11-Publicar-um-app-e-virar-o-DNS)): emissões que falham contam no limite do domínio.
+
 ## 10.3 Liberar as portas
 
 O proxy publica 80/tcp, 443/tcp e 443/udp (HTTP/3). Libere no firewall do servidor **e**, se existir, no firewall do painel do provedor:
@@ -76,6 +78,18 @@ docker exec platform-proxy wget -qO- http://<CONTEINER-DO-APP>:<PORTA>/api/healt
 ```
 
 Enquanto o DNS do domínio ainda apontar para outro servidor, o Caddy **não consegue emitir o certificado** e registra tentativas falhas. É esperado: ele tenta de novo sozinho. Veja [Publicar um app e virar o DNS](11-Publicar-um-app-e-virar-o-DNS).
+
+## Sem app ainda? Uma página de teste
+
+Para provar DNS, certificado e Cloudflare antes de ter um app, use um bloco em que o próprio Caddy responde (a sintaxe foi validada com `caddy validate`). No `.env`: `TESTE_DOMAIN=teste.<seu-dominio>`; no `Caddyfile`:
+
+```
+{$TESTE_DOMAIN} {
+	respond "Proxy no ar" 200
+}
+```
+
+Faça isso só **depois** de o DNS apontar para a VPS e valide com `https://teste.<seu-dominio>`. Apague o bloco quando o app real entrar.
 
 ## 10.6 Publicar outro domínio
 

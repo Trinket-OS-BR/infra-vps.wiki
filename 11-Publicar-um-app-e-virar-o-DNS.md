@@ -2,6 +2,20 @@
 
 Roteiro para tirar um app de um servidor antigo e colocá-lo na VPS nova **sem perder dados**. Vale para qualquer produto: troque `<produto>`, `<DOMINIO>` e `<IP-DA-VPS>`.
 
+## Domínio novo, sem servidor antigo (primeira publicação)
+
+Para quem monta tudo do zero, sem migração:
+
+1. Na Cloudflare, adicione o domínio, anote os dois *nameservers* e troque-os no registrador. Copie antes os registros que o domínio já tinha (e-mail, site antigo), ou eles param. Espere o domínio ficar *ativo*.
+2. Crie um registro `A` (nome do site, IP da VPS, **Proxied**).
+3. Em **SSL/TLS**, use **Full (strict)**.
+4. Ponha o bloco do site (ou a [página de teste](10-Proxy-e-HTTPS)) no `Caddyfile` e recarregue com `scripts/up.sh platform/proxy`. Procure `certificate obtained successfully` em `docker logs platform-proxy`.
+5. Teste `https://<site>` no navegador.
+
+Se a emissão falhar, ponha o registro em "somente DNS" (nuvem cinza) só durante a emissão. Erros comuns da Cloudflare: 525/526 (sem certificado válido na VPS ainda), 521 (proxy parado ou IP errado) e laço de redirecionamentos (modo *Flexible*).
+
+## Migrar de um servidor antigo
+
 ## Antes de começar
 
 | Item | Como conferir |
