@@ -26,14 +26,14 @@ administrador (painel pelo proxy ou túnel SSH) ─┘
 cd /srv/infra-vps
 git pull
 cp platform/observability/.env.example platform/observability/.env
-sed -i "s/^ZO_ROOT_USER_PASSWORD=.*/ZO_ROOT_USER_PASSWORD=Aa1!$(openssl rand -hex 16)/" platform/observability/.env
+sed -i "s/^ZO_ROOT_USER_PASSWORD=.*/ZO_ROOT_USER_PASSWORD=Aa1"'!'"$(openssl rand -hex 16)/" platform/observability/.env
 chmod 600 platform/observability/.env
 # confira que a linha "platform/observability" de services.list não está comentada
 scripts/up.sh platform/observability
 scripts/observability-selftest.sh
 ```
 
-A senha é gerada na VPS e nunca impressa. O OpenObserve **exige símbolo, maiúscula, minúscula e número**: o prefixo `Aa1!` garante isso. O autoteste deve terminar com `TUDO ISOLADO`. Depois de ligar, **atualize o diagrama** ([página 15](15-Diagrama-da-plataforma)) se ele ainda indicar o serviço como "preparado, desligado".
+A senha é gerada na VPS e nunca impressa. O OpenObserve **exige símbolo, maiúscula, minúscula e número**: o prefixo `Aa1!` garante isso. No terminal interativo do Bash, o `!$` dentro de aspas duplas é tratado como "último argumento do comando anterior" e vira outro texto antes de rodar; por isso o comando acima fecha as aspas em volta do `!`. Para ler a senha do administrador depois: `sed -n 's/^ZO_ROOT_USER_PASSWORD=//p' platform/observability/.env`, e limpe a tela com `clear`. O e-mail do administrador é o `ZO_ROOT_USER_EMAIL` do mesmo arquivo. O autoteste deve terminar com `TUDO ISOLADO`. Depois de ligar, **atualize o diagrama** ([página 15](15-Diagrama-da-plataforma)) se ele ainda indicar o serviço como "preparado, desligado".
 
 A retenção global (`ZO_COMPACT_DATA_RETENTION_DAYS`, 14 dias por padrão) fica no `.env`; cada stream pode ter a sua pelo painel.
 
@@ -54,7 +54,7 @@ OBSERVABILITY_USER=<produto>@ingest.invalid
 OBSERVABILITY_PASSWORD=<senha>
 ```
 
-Acrescente o conteúdo ao `.env.production` do app e coloque o app na rede `data`.
+**Não anexe ao `.env.production`:** o deploy reescreve esse arquivo a cada entrega e o que foi acrescentado à mão se perde. Como no Redis e no RabbitMQ ([página 16](16-Redis-compartilhado), passo 4), o arquivo fica em `/srv/secrets/<produto>-observability.env` e entra no `compose.yaml` do app por `env_file`, ao lado do `.env.production`. Defina também `OTEL_SERVICE_NAME=<produto>-<serviço>` e coloque o app na rede `data`.
 
 ## 18.4 Enviar dados dos apps
 
@@ -70,10 +70,10 @@ Defina `OTEL_SERVICE_NAME=<produto>-<serviço>` para os dados chegarem separados
 
 A porta 4140 **não** é publicada no host. Há dois caminhos:
 
-- **Pelo proxy:** um bloco no Caddyfile com um domínio próprio (variável `<NOME>_DOMAIN` no `.env` do proxy), `reverse_proxy platform-openobserve:4140`. Crie antes o registro DNS do subdomínio: um registro curinga apontando para outro servidor faz a emissão do certificado falhar (ver Problemas comuns). Recomenda-se uma camada de acesso na frente (por exemplo, o controle de acesso do provedor de DNS), além do login do próprio painel.
+- **Pelo proxy:** um bloco no Caddyfile com um domínio próprio (variável `<NOME>_DOMAIN` no `.env` do proxy), `reverse_proxy platform-openobserve:4140`. Passos: (1) na Cloudflare, crie o registro `A` do subdomínio apontando para o IP da VPS, com o proxy ligado (nuvem laranja); (2) no `.env` do proxy, `LOGS_DOMAIN=logs.<seu-dominio>`; (3) no `platform/proxy/Caddyfile`, um bloco `{$LOGS_DOMAIN}` com `encode zstd gzip` e `reverse_proxy platform-openobserve:4140` (com `health_uri /healthz`); (4) `scripts/up.sh platform/proxy` e confira nos logs a emissão do certificado. Crie antes o registro DNS do subdomínio: um registro curinga apontando para outro servidor faz a emissão do certificado falhar (ver Problemas comuns). Recomenda-se uma camada de acesso na frente (por exemplo, o controle de acesso do provedor de DNS), além do login do próprio painel.
 - **Por túnel SSH:** o mesmo método da [página 13](13-Acessar-o-banco-pelo-DBeaver), apontando para o IP do contêiner na rede `data` e a porta 4140.
 
-**Camada de acesso (recomendada).** Coloque o painel atrás de um controle de acesso do provedor de DNS/CDN, por exemplo o Zero Trust Access da Cloudflare (plano gratuito cobre até 50 usuários): aplicativo auto-hospedado no subdomínio do painel, política `Allow` com **só o seu e-mail** (nunca "todos") e login por código de uso único. O proxy do DNS precisa ficar ligado. Resultado: quem não passou pelo login recebe um redirecionamento para o provedor, e o painel só aparece depois; o login do OpenObserve vem em seguida. Os apps enviam dados pela rede interna, então não são afetados. Para testar: uma requisição sem sessão deve responder `302` para o provedor, não `200` nem `401`.
+**Camada de acesso (recomendada).** Coloque o painel atrás de um controle de acesso do provedor de DNS/CDN, por exemplo o Zero Trust Access da Cloudflare (plano gratuito cobre até 50 usuários): aplicativo auto-hospedado no subdomínio do painel, política `Allow` com **só o seu e-mail** (nunca "todos") e login por código de uso único. O proxy do DNS precisa ficar ligado. Resultado: quem não passou pelo login recebe um redirecionamento para o provedor, e o painel só aparece depois; o login do OpenObserve vem em seguida. Os apps enviam dados pela rede interna, então não são afetados. Para testar: uma requisição sem sessão deve responder `302` para o provedor, não `200` nem `401`. Precaução (não verificada): confirme o certificado HTTPS do passo anterior **antes** de ligar o Zero Trust; se a renovação falhar depois, olhe a política, pois o desafio do Caddy pode estar caindo no login.
 
 Entre com o administrador do `.env` para ver todas as organizações; o usuário de um produto vê só a organização dele.
 
