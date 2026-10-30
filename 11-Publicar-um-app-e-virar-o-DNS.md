@@ -28,7 +28,7 @@ A janela de indisponibilidade é de poucos minutos. O que importa é a **ordem**
    Depois apague e recrie o banco (`scripts/postgres-create-db.sh` para um banco novo, ou `DROP DATABASE` + `CREATE DATABASE ... OWNER <produto>` para refazer) e restaure com `pg_restore --no-owner --role=<produto>`. Confira a contagem de linhas das tabelas principais contra o banco antigo.
 4. **Suba o app novo**: `docker start <produto>-web-production` e espere o *healthy*.
 5. **Troque o registro DNS** para `<IP-DA-VPS>` (registro A do domínio). Com o proxy do Cloudflare ligado, a troca vale em segundos.
-6. **Peça o certificado agora**: o Caddy tentou antes da virada e entrou em espera. Force uma nova tentativa:
+6. **Peça o certificado agora.** Se os blocos já estavam no `Caddyfile`, o Caddy tentou antes da virada e entrou em espera; se estavam em `sites-disponiveis` (página 10.8), ligue-os agora com `scripts/proxy-site.sh enable <nome>`. Para forçar uma nova tentativa:
 
    ```bash
    docker restart platform-proxy
@@ -49,3 +49,15 @@ Enquanto o servidor antigo e o banco antigo estiverem intactos, voltar é só **
 - Apague o workflow de deploy do servidor antigo.
 - Configure o backup do banco novo ([página 8](8-Backup-e-restauracao)) e teste uma restauração.
 - Desligue o servidor antigo só depois de pelo menos uma restauração de teste bem-sucedida.
+
+## Vários serviços do mesmo produto
+
+Um produto costuma ter mais de um endereço (interface web, API, painel interno, documentação, plataforma de estudo). Troque **todos na mesma janela**: se a interface virar antes da API, ela passa a chamar a API antiga com a origem nova e a checagem de origem recusa. Ordem sugerida:
+
+1. Conjunto de sites do produto pronto em `sites-disponiveis` (página 10.8), com os domínios no `.env` do proxy.
+2. Entrada da API na rede `proxy` (até aqui ela só estava na `data`, sem saída para a internet); só então ligue e-mail, pagamentos e IA com as chaves reais.
+3. `proxy-site.sh enable <nome>` e, em seguida, os registros A explícitos de todos os domínios (o registro curinga captura subdomínios não registrados).
+4. Confira o health de cada domínio e o WebSocket da API. Depois ligue o smoke de cada repositório.
+
+Serviços sem dados próprios (só chamam a API, ou só entregam arquivos) não entram na janela de congelamento do banco: só os que escrevem nele.
+

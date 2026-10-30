@@ -133,3 +133,24 @@ Nem todo serviço do produto precisa de Postgres, Redis ou RabbitMQ. Um painel i
 
 Regra para o `pnpm`/`npm` do estágio de telemetria: use `--frozen-lockfile --prod --ignore-scripts` e, se o repositório for um *workspace* do pnpm, `--ignore-workspace`.
 
+## 19.10 Site estático (nginx) e etapas extras na esteira
+
+Um site de arquivos estáticos (por exemplo documentação de componentes) é o caso mais simples: **só nginx**, sem variáveis de runtime e sem dados.
+
+| Ponto | Como é |
+|---|---|
+| **Porta** | o nginx escuta na porta da faixa do produto (altere `listen` no `nginx.conf` da imagem, `EXPOSE` e o `HEALTHCHECK`), sem mapear porta no host |
+| **Compose** | só a rede `proxy`; sistema de arquivos somente leitura (`read_only: true` com `tmpfs` em `/tmp`), usuário sem privilégios, `cap_drop: [ALL]`, memória e CPU mínimas |
+| **Runtime env** | o deploy exige que o `.env.production` exista. Sem variáveis, passe um comentário no secret do workflow (`RUNTIME_ENV: "# sem variáveis de runtime"`) em vez de criar um secret vazio |
+| **Telemetria** | não há aplicação para instrumentar. O acesso fica nos logs do contêiner até existir coletor de logs; não crie alerta de "sem dados" para ele |
+| **Health do smoke** | `health_path` do `smoke-test.yml` aponta para o endpoint do nginx (por exemplo `/healthz`) |
+
+**Etapas extras** (comparação visual, auditoria de acessibilidade, publicação de pacote): entram como etapa reutilizável própria, em paralelo ao build e **fora** das dependências do deploy. Assim um resultado a revisar não impede a entrega, mas aparece no aviso final, porque o `notify` recebe todas as etapas. Mantenha a publicação de pacote (npm, por exemplo) num workflow separado, para não depender do deploy da VPS.
+
+## 19.11 Next.js (modo standalone)
+
+O Next em modo `standalone` copia só as dependências que ele rastreia, então o pacote de telemetria **não** vai junto. Use o mesmo desenho da seção 19.9: `package.json` e lockfile próprios para o OpenTelemetry, um estágio de imagem que os instala e `CMD ["node", "--import", "./otel/otel.mjs", "server.js"]`. Dois cuidados:
+
+- As variáveis `NEXT_PUBLIC_*` são **embutidas no build**. Use uma variável do repositório (`KVM4_<APP>_PUBLIC_ENV`, uma linha por variável) repassada como `build_args`, com valor padrão público na própria expressão do workflow (`vars.X || 'NEXT_PUBLIC_...=...'`) para o build não sair sem destino.
+- Se o app só repassa chamadas à API, o compose define `PORT` e `API_INTERNAL_URL` e o secret do serviço traz só a origem pública e o nome do cookie; nenhum segredo de API entra na imagem.
+

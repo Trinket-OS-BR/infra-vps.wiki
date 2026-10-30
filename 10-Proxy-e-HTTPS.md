@@ -101,3 +101,15 @@ Enquanto o DNS do domínio ainda apontar para outro servidor, o Caddy **não con
 - A emissão do certificado (desafio HTTP-01) funciona através do proxy do Cloudflare. Se não funcionar, ponha o registro DNS em **"somente DNS"** (nuvem cinza) só durante a emissão e volte a ligar o proxy depois.
 - Atrás do Cloudflare, o Caddy enxerga o IP do Cloudflare e não o do visitante. O IP real vem no cabeçalho `CF-Connecting-IP`. Os intervalos de IP do Cloudflare mudam raramente e podem ser usados em `trusted_proxies` e no firewall (aceitar 80/443 só deles).
 - Não apague o volume `platform-proxy-data`: ele guarda os certificados, e há limite de emissões por domínio.
+
+## 10.8 Sites que só entram no ar na virada (`sites-disponiveis`)
+
+Um bloco no `Caddyfile` faz o Caddy tentar emitir o certificado na hora. Se o DNS do domínio ainda aponta para o servidor antigo, a tentativa falha e é repetida, e as falhas contam no limite de emissões. Para um produto que **ainda não virou o DNS**, deixe os blocos prontos, mas desligados:
+
+- Os blocos ficam em `platform/proxy/sites-disponiveis/<nome>.caddy`, com os domínios vindos do `.env` do proxy (como o resto da plataforma).
+- O `Caddyfile` tem uma linha `import sites/*.caddy`, e o compose monta `./sites` no contêiner. Sem arquivos em `sites/`, nada muda.
+- `scripts/proxy-site.sh enable <nome>` copia o conjunto para `sites/`, **valida** a configuração e recarrega o Caddy. Se a validação ou o recarregamento falhar, desfaz a cópia e o proxy segue com a configuração anterior. `disable` remove e recarrega; `status` mostra se está ligado.
+- Para testar uma mudança sem tocar no proxy em produção, valide num contêiner descartável: `docker run --rm -v <pasta-com-Caddyfile-e-sites>:/etc/caddy:ro -e <variáveis> caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile`.
+
+A primeira vez que o compose ganha o volume `./sites`, o proxy é **recriado** (1 a 2 segundos fora do ar para os sites que já estão ao vivo). Faça isso fora do horário de uso, antes da virada.
+
