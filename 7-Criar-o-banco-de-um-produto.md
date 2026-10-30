@@ -14,7 +14,7 @@ DATABASE_URL=postgresql://<produto>:<senha>@platform-postgres:4130/<produto>
 DATABASE_SSL=false
 ```
 
-A aplicação entra na rede `data` e usa esse `DATABASE_URL`; o nome `platform-postgres` só resolve dentro das redes Docker.
+A aplicação entra na rede `data` e usa esse `DATABASE_URL`, carregado pelo `env_file` do `compose.yaml` (o arquivo de `/srv/secrets` não vai no secret do CI, porque o deploy reescreve o `.env.production`); o nome `platform-postgres` só resolve dentro das redes Docker.
 
 **Verificação:**
 

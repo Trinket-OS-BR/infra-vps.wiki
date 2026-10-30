@@ -2,6 +2,12 @@
 
 O PostgreSQL **não tem porta aberta** na VPS: ele vive na rede interna `data`. Para olhar os dados com uma ferramenta gráfica, o DBeaver passa por um **túnel SSH** até o contêiner. Nunca publique a porta do banco para facilitar.
 
+## Antes de começar
+
+- Instale o [DBeaver Community](https://dbeaver.io/download/) (gratuito) no seu computador.
+- Tenha à mão: o administrador do PostgreSQL (`platform_admin`, página 6), o usuário SSH comum (`deploy`) e a **chave privada** do acesso (o arquivo sem `.pub`, criado na página 2).
+- Os comandos `docker` abaixo supõem que o seu usuário está no grupo `docker` (página 4); sem isso, use `sudo docker`.
+
 ## 13.1 Usuário só de leitura
 
 Para o dia a dia, use um usuário que lê tudo e **não escreve**. O administrador (`superusuário`) fica para tarefas administrativas.

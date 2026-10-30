@@ -96,7 +96,7 @@ echo "<IP-DA-VPS> $(ssh <alias-da-vps> 'cut -d" " -f1,2 /etc/ssh/ssh_host_ed2551
 ## 12.6 Primeira vez de um app novo
 
 1. Copie o modelo: `apps/<produto>/production/web/` já traz `compose.yaml`, `.env.example` e `.env.production.example` (só os **nomes** das variáveis).
-2. Crie o banco do produto ([página 7](7-Criar-o-banco-de-um-produto)); a `DATABASE_URL` sai do arquivo gerado.
+2. Crie o banco do produto ([página 7](7-Criar-o-banco-de-um-produto)); a `DATABASE_URL` sai do arquivo gerado, que o `compose.yaml` carrega por `env_file` (não vai no secret do CI).
    Na pasta do serviço, crie o `.env` a partir do `.env.example` e defina, **uma vez e à mão**, `IMAGE_OWNER` (usuário ou organização dona do pacote no GHCR) e `IMAGE_NAME` (o nome da imagem, igual ao do workflow). O `compose.yaml` recusa subir sem `IMAGE_OWNER` (`IMAGE_OWNER obrigatoria`), e o `IMAGE_NAME` padrão do modelo pertence a outro app.
 3. Crie os secrets e variáveis da tabela 12.3.
 4. Faça o primeiro push na `main`. O deploy grava o `.env.production` e sobe a tag.

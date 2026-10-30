@@ -44,7 +44,16 @@ REDIS_URL=redis://<produto>:<senha>@platform-redis:4131
 REDIS_KEY_PREFIX=<produto>:
 ```
 
-Acrescente ao `.env.production` do app (`cat /srv/secrets/<produto>-redis.env >> .env.production`), coloque o app na rede `data` e prefixe as chaves. As permissões ficam salvas no volume (`ACL SAVE`) e sobrevivem a reinícios.
+Entregue o arquivo ao app pelo `env_file` do `compose.yaml` (e não anexando ao `.env.production`: o deploy do CI **reescreve** esse arquivo a cada entrega e o que foi acrescentado à mão se perde):
+
+```yaml
+    env_file:
+      - .env.production
+      - /srv/secrets/<produto>-redis.env
+    networks: [data, proxy]
+```
+
+Coloque o app na rede `data` e prefixe as chaves. Se o framework pede host, porta, usuário e senha separados, um pequeno script que monte o arquivo a partir dos de `/srv/secrets` resolve (o app de referência faz assim, em `make-infra-env.sh`). As permissões ficam salvas no volume (`ACL SAVE`) e sobrevivem a reinícios.
 
 ## 16.4 Regras para os apps
 
@@ -86,6 +95,7 @@ Deve mostrar `healthy` e os usuários `admin`, `default` e um por produto.
 | Persistência | AOF a cada segundo, mais RDB periódico, no volume `platform-redis-data` |
 | Backup | **não** coberto pelo Restic desta receita: trate o Redis como cache. Se algum produto guarda dado que não pode perder, use o PostgreSQL |
 | Vizinho barulhento | um produto que enche a memória afeta todos (teto global); monitore o uso |
+| Senha do administrador | a do `.env` vale só na **primeira** subida (cria o arquivo de usuários). Para trocar: `ACL SETUSER admin resetpass >nova`, `ACL SAVE` e **depois** o `.env`, senão o healthcheck falha (comando padrão do Redis; não testado nesta receita) |
 | Rotação de senha | `ACL SETUSER <produto> resetpass ">novasenha"` (sem `resetpass`, a senha antiga continua valendo) e atualize o arquivo do produto |
 | Remover um produto | `ACL DELUSER <produto>`, `ACL SAVE` e apagar as chaves `<produto>:*` |
 

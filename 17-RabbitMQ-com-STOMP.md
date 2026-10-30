@@ -2,7 +2,7 @@
 
 Um único RabbitMQ para vários produtos, **sem que um enxergue as filas do outro**, com o plugin **STOMP** ligado para quem usa um *relay* de mensagens (por exemplo, o `StompBrokerRelay` do Spring). O isolamento é por **vhost**: cada produto tem um vhost e um usuário que só existe nele.
 
-> **Estado na referência: no ar.** A linha `platform/rabbitmq` do `services.list` está ativa. Em uma VPS nova, siga a seção 17.2 para ligar.
+> **Estado na referência: no ar.** A linha `platform/rabbitmq` do `services.list` já vem ativa (nada a descomentar). Em uma VPS nova, siga a seção 17.2 e passe sempre a pasta ao `up.sh`.
 
 ```
 app A ──(usuário a, vhost "a")──┐
@@ -30,12 +30,11 @@ git pull
 cp platform/rabbitmq/.env.example platform/rabbitmq/.env
 sed -i "s/^RABBITMQ_DEFAULT_PASS=.*/RABBITMQ_DEFAULT_PASS=$(openssl rand -hex 24)/" platform/rabbitmq/.env
 chmod 600 platform/rabbitmq/.env
-# descomente a linha "platform/rabbitmq" em services.list
 scripts/up.sh platform/rabbitmq
 scripts/rabbitmq-selftest.sh
 ```
 
-A senha é gerada na VPS e nunca impressa; use só letras e números. O autoteste deve terminar com `TUDO ISOLADO`. Depois de ligar, **atualize o diagrama** ([página 15](15-Diagrama-da-plataforma)): confirme que ele indica "no ar".
+A senha é gerada na VPS e nunca impressa; use só letras e números. Ela só vale na **primeira** subida (o administrador `platform_admin` nasce com ela); depois, troque por `rabbitmqctl change_password`, pois mudar o `.env` não basta. O autoteste deve terminar com `TUDO ISOLADO`. Depois de ligar, **atualize o diagrama** ([página 15](15-Diagrama-da-plataforma)): confirme que ele indica "no ar".
 
 ## 17.3 Criar o vhost e o usuário de um produto
 
@@ -55,7 +54,14 @@ RABBITMQ_PASSWORD=<senha>
 RABBITMQ_AMQP_URL=amqp://<produto>:<senha>@platform-rabbitmq:4132/<produto>
 ```
 
-Acrescente ao `.env.production` do app e coloque o app na rede `data`.
+Entregue o arquivo ao app pelo `env_file` do `compose.yaml` (não anexe ao `.env.production`: o deploy do CI reescreve esse arquivo a cada entrega) e coloque o app na rede `data`:
+
+```yaml
+    env_file:
+      - .env.production
+      - /srv/secrets/<produto>-rabbitmq.env
+    networks: [data, proxy]
+```
 
 ## 17.4 Configurar o relay STOMP (exemplo Spring)
 
@@ -98,7 +104,13 @@ A porta 4134 **não** é publicada. Para abrir o painel, use um túnel SSH até 
 docker inspect -f '{{(index .NetworkSettings.Networks "data").IPAddress}}' platform-rabbitmq
 ```
 
-No túnel, encaminhe a porta local para `<IP-DO-CONTEINER>:4134` e acesse `http://localhost:<porta-local>` com o usuário administrador. Se um produto precisar ver **as próprias** filas, dê a ele a etiqueta `management` (`rabbitmqctl set_user_tags <produto> management`): ele continua enxergando só o seu vhost.
+No seu computador, abra o túnel (deixe a janela aberta) e acesse `http://localhost:15672`:
+
+```bash
+ssh -N -L 15672:<IP-DO-CONTEINER>:4134 <alias-ssh-da-vps>
+```
+
+Entre com o administrador (`platform_admin`). A senha dele está em `platform/rabbitmq/.env` (`RABBITMQ_DEFAULT_PASS`), enquanto não for trocada por `rabbitmqctl`; leia-a no terminal, nunca no chat. Se um produto precisar ver **as próprias** filas, dê a ele a etiqueta `management` (`rabbitmqctl set_user_tags <produto> management`): ele continua enxergando só o seu vhost.
 
 ## 17.6 Provar que está isolado
 
