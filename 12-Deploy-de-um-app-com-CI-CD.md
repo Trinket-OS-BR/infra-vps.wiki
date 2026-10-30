@@ -24,6 +24,18 @@ push na main
 
 Os ramos paralelos (build e audit juntos, deploy e scan juntos) deixam o pipeline mais rápido e fácil de ler que uma fila única.
 
+## Ramos: `sandbox` → `preview` → `main`
+
+Os apps seguem três ramos que sobem em ordem. A mudança nasce no `sandbox`, é promovida ao `preview` e só chega à `main` depois de conferida.
+
+| Ramo | Papel | O que dispara |
+|---|---|---|
+| `sandbox` | trabalho do dia a dia | *Quality Check* (lint, tipos e testes), em push e em pull request |
+| `preview` | conferência antes de ir ao ar | o mesmo *Quality Check* |
+| `main` | produção | o pipeline completo e o deploy na VPS |
+
+Nunca use `git push --force` nesses ramos. O pipeline de produção também aceita rodar à mão (`workflow_dispatch`) com `image_tag`, que é o rollback manual, e usa `concurrency` sem cancelar o deploy em andamento. Esta receita cobre só a produção na VPS; um ambiente de preview, se existir, fica fora dela.
+
 ## 12.2 Onde fica cada coisa
 
 - **Workflows reutilizáveis**: ficam no **repositório do app** (`.github/workflows`), uma etapa por arquivo (`quality`, `build-image`, `image-scan`, `deploy-service`, `smoke-test`, `notify`) e um orquestrador (`production-vps.yml`). Este repositório (`infra-vps`) não guarda workflows; ele só guarda a **receita da VPS**.
@@ -85,6 +97,7 @@ echo "<IP-DA-VPS> $(ssh <alias-da-vps> 'cut -d" " -f1,2 /etc/ssh/ssh_host_ed2551
 
 1. Copie o modelo: `apps/<produto>/production/web/` já traz `compose.yaml`, `.env.example` e `.env.production.example` (só os **nomes** das variáveis).
 2. Crie o banco do produto ([página 7](7-Criar-o-banco-de-um-produto)); a `DATABASE_URL` sai do arquivo gerado.
+   Na pasta do serviço, crie o `.env` a partir do `.env.example` e defina, **uma vez e à mão**, `IMAGE_OWNER` (usuário ou organização dona do pacote no GHCR) e `IMAGE_NAME` (o nome da imagem, igual ao do workflow). O `compose.yaml` recusa subir sem `IMAGE_OWNER` (`IMAGE_OWNER obrigatoria`), e o `IMAGE_NAME` padrão do modelo pertence a outro app.
 3. Crie os secrets e variáveis da tabela 12.3.
 4. Faça o primeiro push na `main`. O deploy grava o `.env.production` e sobe a tag.
 5. Habilite o serviço em `services.list` para que `scripts/up.sh` o recrie em uma reconstrução da VPS.
