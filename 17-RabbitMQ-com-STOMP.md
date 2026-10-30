@@ -2,7 +2,7 @@
 
 Um único RabbitMQ para vários produtos, **sem que um enxergue as filas do outro**, com o plugin **STOMP** ligado para quem usa um *relay* de mensagens (por exemplo, o `StompBrokerRelay` do Spring). O isolamento é por **vhost**: cada produto tem um vhost e um usuário que só existe nele.
 
-> **Estado na receita: preparado e testado, mas desligado.** A linha `#platform/rabbitmq` do `services.list` está comentada. Siga a seção 17.2 quando um produto precisar.
+> **Estado na referência: no ar.** A linha `platform/rabbitmq` do `services.list` está ativa. Em uma VPS nova, siga a seção 17.2 para ligar.
 
 ```
 app A ──(usuário a, vhost "a")──┐
@@ -35,7 +35,7 @@ scripts/up.sh platform/rabbitmq
 scripts/rabbitmq-selftest.sh
 ```
 
-A senha é gerada na VPS e nunca impressa; use só letras e números. O autoteste deve terminar com `TUDO ISOLADO`. Depois de ligar, **atualize o diagrama** ([página 15](15-Diagrama-da-plataforma)): troque "preparado, desligado" por "no ar".
+A senha é gerada na VPS e nunca impressa; use só letras e números. O autoteste deve terminar com `TUDO ISOLADO`. Depois de ligar, **atualize o diagrama** ([página 15](15-Diagrama-da-plataforma)): confirme que ele indica "no ar".
 
 ## 17.3 Criar o vhost e o usuário de um produto
 

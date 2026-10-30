@@ -18,6 +18,7 @@
 16. [Redis compartilhado](16-Redis-compartilhado)
 17. [RabbitMQ com STOMP](17-RabbitMQ-com-STOMP)
 18. [Observabilidade com OpenObserve](18-Observabilidade-com-OpenObserve)
+19. [Migrar uma API Spring para a plataforma](19-Migrar-uma-API-Spring-para-a-plataforma)
 
 **Apoio**
 - [Backup: processo em produção](Backup-processo-em-producao)

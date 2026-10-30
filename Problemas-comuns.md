@@ -83,3 +83,15 @@ Vale para qualquer inventário ou script que imprima variáveis de ambiente: ant
 ## Redis Insight: `Could not connect to platform-redis:4131`
 
 O nome `platform-redis` só existe dentro da rede Docker da VPS. No computador, conecte em `127.0.0.1` pela porta do túnel SSH. Detalhes, usuário de leitura e script de túnel em [16.8](16-Redis-compartilhado#168-olhar-os-dados-com-o-redis-insight).
+
+## API Spring: health `DOWN` (503) só por causa do Redis
+
+O indicador padrão do Spring usa `INFO`, comando administrativo que a ACL do produto nega (`NOPERM ... 'info'`), então o deploy faz rollback mesmo com o Redis funcionando. Use um indicador por `PING` e desligue o padrão. Detalhes na [página 19](19-Migrar-uma-API-Spring-para-a-plataforma).
+
+## Restore falha com `unrecognized configuration parameter "transaction_timeout"`
+
+O `pg_dump` 17 grava `SET transaction_timeout`, que um PostgreSQL 16 não conhece. Filtre a linha no pipe (`grep -v '^SET transaction_timeout'`) antes de enviar ao `psql`.
+
+## STOMP recusa a conexão do app (vhost)
+
+Sem `setVirtualHost`, o relay do Spring tenta o vhost `/`, ao qual o usuário do produto não tem acesso. Informe o vhost do produto (ver [17.4](17-RabbitMQ-com-STOMP)).
