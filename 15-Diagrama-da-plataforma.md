@@ -8,7 +8,9 @@ Mapa de tudo que roda e de como as peças se falam. Os diagramas abaixo são tex
 
 ```mermaid
 flowchart LR
-  visitante([Visitante]) -->|HTTPS| cf["CDN / proxy de DNS<br/>(ex.: Cloudflare, SSL Full strict)"]
+  visitante([Visitante]) -->|HTTPS| cf["Cloudflare<br/>DNS e proxy · SSL Full strict"]
+  admin([Administrador]) -->|"painel de observabilidade"| zt["Cloudflare Zero Trust (Access)<br/>só o administrador passa"]
+  zt --> cf
   cf -->|80, 443| proxy
 
   subgraph vps["VPS (Docker)"]
@@ -27,10 +29,10 @@ flowchart LR
     app -->|"REDIS_URL (só o prefixo do produto)"| redis
     app -.->|"AMQP ou STOMP relay (só o vhost do produto)"| rabbit
     app -.->|"OTLP: logs, métricas e traces (só a organização do produto)"| obs
-    proxy -->|"painel (atrás do controle de acesso)"| obs
+    proxy -->|"painel (já autenticado pelo Zero Trust, mais o login do OpenObserve)"| obs
   end
 
-  app -->|"arquivos enviados"| r2[("Armazenamento de objetos (opcional)")]
+  app -->|"arquivos enviados (credencial própria)"| r2[("Cloudflare R2<br/>uploads dos apps · opcional")]
   proxy -.->|"emite e renova certificado"| le["Autoridade de certificados"]
 ```
 
@@ -66,7 +68,7 @@ flowchart LR
   timer["timer systemd<br/>1 por banco"] --> run["backup-run.sh"]
   run -->|"pg_dump -Fc"| postgres[("platform-postgres")]
   run -->|"pg_restore --list<br/>(valida o dump)"| run
-  run -->|"restic backup + forget"| repo[("Repositório Restic<br/>armazenamento de objetos")]
+  run -->|"restic backup + forget"| repo[("Cloudflare R2<br/>repositório Restic, criptografado")]
   run -->|"heartbeat"| hb["serviço de heartbeat"]
   restore["backup-restore.sh"] -->|"restic restore"| repo
   restore --> postgres
@@ -81,31 +83,24 @@ flowchart LR
   vps -->|"docker exec / psql"| postgres[("platform-postgres")]
   vps -->|"git pull"| repo["infra-vps (GitHub)"]
   ci(["GitHub Actions"]) -->|"SSH com chave do CI"| vps
-  eu -->|"painel: controle de acesso do DNS/CDN + login do OpenObserve"| cdn["CDN / controle de acesso"]
+  eu -->|"painel: Zero Trust (Access) + login do OpenObserve"| cdn["Cloudflare Zero Trust (Access)"]
   cdn --> vps
 ```
 
+Notas de segurança:
+
+- **Zero Trust:** o painel de observabilidade só é alcançado depois de uma política do Cloudflare Zero Trust (Access) que libera o administrador; o login do OpenObserve é a segunda camada. Nenhuma porta de administração fica aberta na VPS: o acesso é por SSH com chave ou por túnel SSH.
+- **R2:** é o único armazenamento de objetos da plataforma. Os **uploads** dos apps e os **backups** (repositório Restic, criptografado) usam credenciais separadas (as dos apps ficam no secret de cada aplicação; as do backup, em `platform/backup`).
+
 ## 15.5 Onde cada escopo está documentado
 
-| Escopo | Páginas |
-|---|---|
-| VPS, SSH, firewall, Docker | [1](1-Preparar-a-VPS), [2](2-Acesso-seguro-por-SSH), [3](3-Firewall-e-protecao), [4](4-Docker) |
-| Receita e PostgreSQL | [5](5-Clonar-a-receita), [6](6-Subir-o-PostgreSQL), [7](7-Criar-o-banco-de-um-produto) |
-| Backup | [8](8-Backup-e-restauracao), [produção](Backup-processo-em-producao), [migrar](Migrar-um-backup-existente) |
-| Padrões | [9](9-Padroes-da-plataforma) |
-| Proxy e DNS | [10](10-Proxy-e-HTTPS), [11](11-Publicar-um-app-e-virar-o-DNS) |
-| CI/CD | [12](12-Deploy-de-um-app-com-CI-CD) |
-| Banco por interface gráfica | [13](13-Acessar-o-banco-pelo-DBeaver) |
-| Redis compartilhado | [16](16-Redis-compartilhado) |
-| RabbitMQ com STOMP | [17](17-RabbitMQ-com-STOMP) |
-| Observabilidade com OpenObserve | [18](18-Observabilidade-com-OpenObserve) |
-| Decisões e lições | [14](14-Decisoes-tecnicas) |
+Veja a [Wiki](https://github.com/Trinket-OS-BR/infra-vps/wiki), páginas 1 a 18.
 
 ## 15.6 Como atualizar
 
-1. Edite `docs/diagrama.md` no repositório: acrescente o serviço ao diagrama 15.1 e à tabela, e as etapas ou ligações novas aos outros.
+1. Edite `docs/diagrama.md` no repositório: acrescente o serviço ao diagrama 1 e à tabela, e as etapas ou ligações novas aos outros.
 2. Rode `scripts/validate.sh`: ele acusa serviço que ainda não está no diagrama.
-3. Copie o conteúdo para esta página (mantenha a regra do topo e a seção 15.5).
+3. Copie o conteúdo para esta página (mantenha a regra do topo).
 4. Registre a mudança no histórico abaixo.
 
 ## 15.7 Histórico
@@ -117,4 +112,9 @@ flowchart LR
 | 2026-10-29 | RabbitMQ com STOMP preparado (desligado): um vhost e um usuário por produto. |
 | 2026-10-29 | OpenObserve preparado (desligado): logs, métricas e traces por OTLP, uma organização e um usuário por produto. |
 | 2026-10-29 | OpenObserve no ar: o painel sai pelo proxy atrás de uma camada de acesso (controle de acesso do DNS/CDN, só o administrador); os apps enviam traces pela rede `data`; alertas por organização com destino de chat. |
-| 2026-10-29 | RabbitMQ no ar. API Spring em validação na plataforma (só rede `data`, sem DNS), com receita própria, credenciais de infraestrutura só na VPS e deploy pelas etapas reutilizáveis ([página 19](19-Migrar-uma-API-Spring-para-a-plataforma)). |
+| 2026-10-29 | RabbitMQ no ar (um vhost por produto). TrinketOS API ganha receita em `apps/trinketos/production/api`: dados pela rede `data`, credenciais de infraestrutura só na VPS, deploy pelo padrão de etapas reutilizáveis. |
+| 2026-10-30 | TrinketOS web ganha receita em `apps/trinketos/production/web` (porta 4111): chama a API pela rede `data`; telemetria pronta, ligada só ao criar o arquivo de observabilidade do serviço. |
+| 2026-10-30 | TrinketOS Workspace ganha receita em `apps/trinketos/production/workspace` (porta 4112): painel que só fala com a API pela rede `data` (sem banco, Redis nem RabbitMQ); telemetria pronta, desligada. |
+| 2026-10-30 | TrinketOS design ganha receita em `apps/trinketos/production/design` (porta 4113): Storybook estático em nginx, só rede `proxy`, sem dados nem API. |
+| 2026-10-30 | Diagramas passam a nomear o Cloudflare R2 (uploads e backups) e o Cloudflare Zero Trust (Access) na frente do painel de observabilidade. |
+| 2026-10-30 | TrinketOS learn ganha receita em `apps/trinketos/production/learn` (porta 4114): Next.js que só fala com a API pela rede `data` (sem banco, Redis nem RabbitMQ); telemetria pronta, desligada. |
