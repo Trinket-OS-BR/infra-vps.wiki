@@ -46,6 +46,8 @@ usermod -aG docker deploy
 rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
 ```
 
+O `usermod -aG docker` só funciona depois que o Docker existe (página 4), pois é ele que cria o grupo `docker`. Se falhar agora, siga em frente e repita o comando ao fim da página 4; o grupo só vale numa sessão nova.
+
 Em outro terminal, teste antes de continuar:
 
 ```bash

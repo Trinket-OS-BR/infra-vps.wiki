@@ -94,6 +94,8 @@ systemctl show infra-backup-<produto>.service -p Result -p ExecMainStatus     # 
 journalctl -u infra-backup-<produto>.service -n 40 --no-pager                 # revise e oculte URLs/tokens antes de compartilhar
 ```
 
+Sem o arquivo `<nome>.heartbeat.env`, o `backup-run.sh` salva a cópia e **termina em erro** (`falta …heartbeat.env`). Crie-o antes do primeiro backup. Para ver os snapshots e o próximo horário do timer, a qualquer momento: `sudo scripts/backup-status.sh <produto>`.
+
 O painel do heartbeat deve mostrar o sinal recebido, e um "alerta de teste" deve chegar ao e-mail.
 
 ## 8.4 Restauração de teste
@@ -102,6 +104,7 @@ Restaura em um banco **novo** (o script se recusa a usar o banco de produção o
 
 ```bash
 sudo scripts/backup-restore.sh <produto> latest teste_restore
+# nesta receita: CONTEINER=platform-postgres, PORTA=4130, USUARIO-ADMIN=o do .env da página 6
 docker exec <CONTEINER> psql -p <PORTA> -U <USUARIO-ADMIN> -d teste_restore -c '\dt'
 docker exec <CONTEINER> dropdb -p <PORTA> -U <USUARIO-ADMIN> teste_restore
 ```

@@ -24,6 +24,19 @@ docker exec platform-postgres psql -p 4130 -U <USUARIO-ADMIN> -d postgres -c '\l
 
 O banco `<produto>` aparece na lista. Não rode o script de novo para o mesmo nome: ele se recusa a sobrescrever o arquivo.
 
+**Perdeu o arquivo de conexão?** A senha não pode ser lida de volta; é preciso redefini-la no banco e regravar o arquivo. Os comandos abaixo espelham o que o script faz, mas **não foram executados em um servidor de teste**: confira num produto sem dados antes de usar num real.
+
+```bash
+umask 077
+pass=$(openssl rand -hex 24)
+docker exec -i platform-postgres psql -p 4130 -U <USUARIO-ADMIN> -d postgres -v ON_ERROR_STOP=1 -v name=<produto> -v pass="$pass" <<'SQL'
+SELECT format('ALTER ROLE %I PASSWORD %L', :'name', :'pass') \gexec
+SQL
+printf 'DATABASE_URL=postgresql://<produto>:%s@platform-postgres:4130/<produto>\nDATABASE_SSL=false\n' "$pass" > /srv/secrets/<produto>-db.env
+```
+
+Depois atualize o segredo que o app já usa (no GitHub, se o deploy o entrega) e reinicie o serviço. Nada disso imprime a senha.
+
 ## Migrar dados de um banco existente
 
 ```bash

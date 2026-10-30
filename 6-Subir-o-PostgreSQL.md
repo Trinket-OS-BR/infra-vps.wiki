@@ -17,10 +17,11 @@ Guarde uma cópia no gerenciador de senhas (leia o arquivo no terminal; não col
 
 ```bash
 scripts/validate.sh
-scripts/up.sh
+scripts/up.sh platform/postgres
 ```
 
 - `validate.sh` confere o `compose.yaml` contra os padrões (limites, healthcheck, logs, sem porta no host...).
+- `up.sh platform/postgres` sobe **só** esta pasta. Sem argumento, o `up.sh` percorre todos os serviços de `services.list` (proxy, Redis etc.), o que não é o que se quer numa VPS recém-criada.
 - `up.sh` cria a rede interna `data`, baixa `postgres:16-alpine`, sobe o contêiner `platform-postgres` e **espera ficar healthy**.
 
 ## 6.3 Verificar
