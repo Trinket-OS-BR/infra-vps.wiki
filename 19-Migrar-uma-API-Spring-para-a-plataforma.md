@@ -90,3 +90,26 @@ docker network inspect proxy --format '{{range .Containers}}{{.Name}} {{end}}'
 ```
 
 Deve mostrar *healthy*, `{"status":"UP"}`, a última linha `ok ... healthy` e a API **fora** da lista da rede `proxy` (antes da virada).
+
+## 19.8 O front (BFF) do mesmo produto
+
+O web (interface mais camada que chama a API) segue a mesma esteira, com estas diferenças:
+
+| Ponto | Como é |
+|---|---|
+| **Chamada à API** | `API_INTERNAL_URL` aponta para o contêiner da API pela rede `data` (`http://<produto>-api-production:<porta>/api/v1`), sem passar pela internet nem pelo proxy |
+| **Variáveis públicas do bundle** (`NEXT_PUBLIC_*`) | são **embutidas na imagem no build**. Ficam numa **variável do repositório** (valores públicos, uma por linha) lida pelo pipeline; mudou o domínio, mude a variável e rode o pipeline de novo |
+| **Segredos de runtime** | um secret por serviço (`<PRODUTO>_WEB_ENV_PRODUCTION`) vira o `.env.production` |
+| **Redes** | `proxy` e `data` (precisa de saída para serviços externos de monitoramento); sem rota no proxy até a virada |
+| **Chave SSH do CI** | **a mesma** do produto, cadastrada em cada repositório. Se a chave privada original se perder (secrets não podem ser lidos de volta), gere uma nova, troque a linha no `authorized_keys` (identificada pelo comentário) e regrave o secret em **todos** os repositórios do produto |
+
+### Telemetria pronta, ligada depois
+
+A imagem já carrega um *preload* (`node --import ./otel.mjs`) que **não faz nada** sem `OTEL_EXPORTER_OTLP_ENDPOINT` e, com ele, envia traces por OTLP/HTTP (HTTP e `fetch`). Qualquer falha é registrada e ignorada. Para ligar ao OpenObserve sem refazer a imagem:
+
+```bash
+install -m 600 /srv/secrets/<produto>-observability.env /srv/secrets/<produto>-web-observability.env
+# refaça o deploy do web (o compose lê o arquivo se existir)
+```
+
+O nome do serviço (`OTEL_SERVICE_NAME`) já vem do `compose.yaml`, então os traces do front e da API chegam separados na mesma organização.
