@@ -79,3 +79,7 @@ Vale para qualquer inventário ou script que imprima variáveis de ambiente: ant
 ` (ver seção 18.9) |
 | A regra "sem dados" alarma à toa | o app não gera traces o tempo todo | só usar essa regra em app com tráfego constante (ex.: healthcheck chamando a rota de saúde) |
 | A consulta de erro nunca acha nada | `http_status_code` é texto e foi comparado com número | comparar com `'500'`; conferir também `span_status` |
+
+## Redis Insight: `Could not connect to platform-redis:4131`
+
+O nome `platform-redis` só existe dentro da rede Docker da VPS. No computador, conecte em `127.0.0.1` pela porta do túnel SSH. Detalhes, usuário de leitura e script de túnel em [16.8](16-Redis-compartilhado#168-olhar-os-dados-com-o-redis-insight).

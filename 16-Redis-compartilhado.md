@@ -88,3 +88,51 @@ Deve mostrar `healthy` e os usuários `admin`, `default` e um por produto.
 | Vizinho barulhento | um produto que enche a memória afeta todos (teto global); monitore o uso |
 | Rotação de senha | `ACL SETUSER <produto> resetpass ">novasenha"` (sem `resetpass`, a senha antiga continua valendo) e atualize o arquivo do produto |
 | Remover um produto | `ACL DELUSER <produto>`, `ACL SAVE` e apagar as chaves `<produto>:*` |
+
+## 16.8 Olhar os dados com o Redis Insight
+
+A porta do Redis **não é publicada**. A ferramenta gráfica (Redis Insight) passa por um **túnel SSH** até o contêiner, o mesmo método do [DBeaver](13-Acessar-o-banco-pelo-DBeaver). Nunca abra a porta do Redis na internet para facilitar: a segurança passaria a depender só da senha.
+
+### Usuário só de leitura para o Insight
+
+O usuário do produto tem `-scan` e `-@dangerous` de propósito, então o Insight conecta mas **não lista chaves** (`NOPERM ... 'scan'`). Para navegar, crie um usuário de leitura **restrito ao prefixo do produto**, pelo administrador (as senhas são geradas na VPS e nunca impressas):
+
+```
+ACL SETUSER insight on >SENHA ~<produto>:* resetchannels -@all +@read +@connection +scan +info +type +ttl +pttl +dbsize +memory|usage +command|count +command|docs
+ACL SAVE
+```
+
+Prove os limites com o próprio usuário: `SCAN` e `INFO` funcionam; `SET` e `GET` de chave fora do prefixo dão `NOPERM`. Guarde a credencial em `/srv/secrets/<produto>-redis-insight.env` (modo 600) e leia-a no seu terminal, **nunca no chat**.
+
+| Cuidado | Detalhe |
+|---|---|
+| `SCAN` mostra **nomes** de chaves de outros produtos | a ACL protege os **valores**, não a lista. Com um único produto no Redis não há exposição; ao colocar outro, reavalie |
+| Sem escrita | limpar uma chave (um bloqueio de rate limit, por exemplo) exige outro usuário ou o administrador |
+
+### Túnel
+
+O túnel precisa do **IP do contêiner na rede `data`**, que muda se ele for recriado. O script abaixo resolve o IP a cada conexão e **reconecta sozinho** se a ligação cair (`redis-tunnel`, em uma pasta do seu `PATH`):
+
+```bash
+#!/usr/bin/env bash
+HOST=<alias-ssh-da-vps>
+PORT=${1:-6380}
+while true; do
+  IP=$(ssh -o BatchMode=yes "$HOST" "docker inspect -f '{{(index .NetworkSettings.Networks \"data\").IPAddress}}' platform-redis" 2>/dev/null)
+  if [ -z "$IP" ]; then echo "sem IP do Redis; nova tentativa em 10s"; sleep 10; continue; fi
+  echo "túnel 127.0.0.1:$PORT -> $IP:4131"
+  ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+      -L "127.0.0.1:$PORT:$IP:4131" "$HOST"
+  echo "túnel caiu; reconectando em 5s"; sleep 5
+done
+```
+
+### No Insight
+
+Host `127.0.0.1`, porta `6380`, usuário `insight` e a senha do arquivo. **Não** cole a URL com o nome interno do contêiner (`redis://...@platform-redis:4131`): o nome só existe dentro da rede Docker e dá `Could not connect to platform-redis:4131`. O Insight também tem aba SSH própria, que abre o túnel sozinho, mas exige informar o IP do contêiner (que pode mudar).
+
+| Sintoma | Causa | Correção |
+|---|---|---|
+| `Could not connect to platform-redis:4131` | nome interno do Docker colado na conexão | usar `127.0.0.1` e a porta do túnel |
+| `connection refused` com o túnel aberto | o contêiner foi recriado e o IP mudou | reiniciar o `redis-tunnel` (ele resolve o IP de novo) |
+| `NOPERM ... 'scan'` | conectou com o usuário do produto | conectar com o usuário `insight` |
